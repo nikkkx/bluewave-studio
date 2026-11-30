@@ -61,6 +61,16 @@ class AppState:
         self.presets = load_presets()
         self.user_config = load_user_config()
         self.lock = threading.Lock()
+        self._save_timer: Any = None
+
+    def schedule_config_save(self) -> None:
+        with self.lock:
+            if self._save_timer is not None:
+                self._save_timer.cancel()
+            snapshot = json.loads(json.dumps(self.user_config))
+            self._save_timer = threading.Timer(1.0, lambda: save_user_config(snapshot))
+            self._save_timer.daemon = True
+            self._save_timer.start()
 
 
 class BlueWaveHandler(BaseHTTPRequestHandler):
@@ -198,7 +208,7 @@ class BlueWaveHandler(BaseHTTPRequestHandler):
                     "treble": treble,
                     "bands": bands,
                 }
-                save_user_config(self.server.state.user_config)
+            self.server.state.schedule_config_save()
             self._send_json(res)
             return
 

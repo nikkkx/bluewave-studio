@@ -1,5 +1,6 @@
 """Linux backend using BlueZ (bluetoothctl) and PipeWire/PulseAudio."""
 
+import concurrent.futures
 import json
 import os
 import re
@@ -37,6 +38,7 @@ class LinuxBackend:
 
     def __init__(self) -> None:
         self._eq_proc: Optional[subprocess.Popen] = None
+        self._pw_cli_proc: Optional[subprocess.Popen] = None
         self._eq_conf_path: Optional[Path] = None
         self._eq_node_id: Optional[int] = None
         self._eq_target_sink: Optional[str] = None
@@ -75,13 +77,17 @@ class LinuxBackend:
         default_sink = _run(["pactl", "get-default-sink"])
         upower_batteries = self._get_upower_batteries()
 
-        devices: List[Dict[str, Any]] = []
+        raw_pairs: List[tuple] = []
         for line in raw_devices.splitlines():
             m = re.match(r"^Device\s+([0-9A-Fa-f:]{17})\s+(.+)$", line.strip())
-            if not m:
-                continue
-            mac, name = m.group(1).upper(), m.group(2).strip()
-            info_text = _run(["bluetoothctl", "info", mac])
+            if m:
+                raw_pairs.append((m.group(1).upper(), m.group(2).strip()))
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            infos = list(pool.map(lambda p: _run(["bluetoothctl", "info", p[0]]), raw_pairs))
+
+        devices: List[Dict[str, Any]] = []
+        for (mac, name), info_text in zip(raw_pairs, infos):
             connected = "Connected: yes" in info_text
             paired = "Paired: yes" in info_text
             trusted = "Trusted: yes" in info_text
@@ -335,6 +341,14 @@ class LinuxBackend:
                 parts = line.split()
                 if parts and parts[0].isdigit():
                     _run(["pactl", "move-sink-input", parts[0], self._original_sink])
+        if self._pw_cli_proc is not None:
+            if self._pw_cli_proc.poll() is None:
+                self._pw_cli_proc.terminate()
+                try:
+                    self._pw_cli_proc.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    self._pw_cli_proc.kill()
+            self._pw_cli_proc = None
         if self._eq_proc is not None:
             if self._eq_proc.poll() is None:
                 self._eq_proc.terminate()
@@ -391,16 +405,23 @@ class LinuxBackend:
         parts.append(f'"eq_treble:Gain" {treble_gain:.2f}')
 
         pod_str = "{ params = [ " + " ".join(parts) + " ] }"
-        res = subprocess.run(
-            ["pw-cli", "set-param", str(node_id), "Props", pod_str],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if res.returncode != 0:
+        try:
+            if self._pw_cli_proc is None or self._pw_cli_proc.poll() is not None:
+                self._pw_cli_proc = subprocess.Popen(
+                    ["pw-cli"],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                )
+            assert self._pw_cli_proc.stdin is not None
+            self._pw_cli_proc.stdin.write(f"set-param {node_id} Props {pod_str}\n")
+            self._pw_cli_proc.stdin.flush()
+            return True
+        except Exception:
+            self._pw_cli_proc = None
             self._eq_node_id = None
             return False
-        return True
 
     def _build_pipewire_eq_conf(
         self,

@@ -64,18 +64,28 @@ function initTabs() {
   });
 }
 
-let liveEqTimer = null;
+let eqInFlight = false;
+let eqPending = false;
 
-function scheduleLiveEqApply() {
+async function scheduleLiveEqApply() {
   if (!document.getElementById("autoApplyCheck").checked) return;
   if (!appState.eq.enabled) {
     appState.eq.enabled = true;
     document.getElementById("systemEqToggle").checked = true;
   }
-  clearTimeout(liveEqTimer);
-  liveEqTimer = setTimeout(() => {
-    applySystemEq({ silent: true });
-  }, 60);
+  if (eqInFlight) {
+    eqPending = true;
+    return;
+  }
+  eqInFlight = true;
+  try {
+    do {
+      eqPending = false;
+      await applySystemEq({ silent: true });
+    } while (eqPending);
+  } finally {
+    eqInFlight = false;
+  }
 }
 
 function buildEqSliders() {
