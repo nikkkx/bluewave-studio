@@ -945,18 +945,34 @@ function bindEvents() {
     setTimeout(refreshStatus, 500);
   });
 
-  document.getElementById("volumeSlider").addEventListener("input", (e) => {
-    document.getElementById("volumeValue").textContent = `${e.target.value}%`;
-  });
+  let volInFlight = false;
+  let volPending = null;
+  async function sendLiveVolume(vol) {
+    if (volInFlight) {
+      volPending = vol;
+      return;
+    }
+    volInFlight = true;
+    try {
+      let next = vol;
+      while (next !== null) {
+        volPending = null;
+        const dev = getSelectedDevice();
+        await api("/api/audio/volume", "POST", {
+          sink_name: dev ? (dev.sink_name || "") : "",
+          volume: next,
+        });
+        next = volPending;
+      }
+    } finally {
+      volInFlight = false;
+    }
+  }
 
-  document.getElementById("volumeSlider").addEventListener("change", async (e) => {
-    const dev = getSelectedDevice();
+  document.getElementById("volumeSlider").addEventListener("input", (e) => {
     const vol = parseInt(e.target.value, 10);
     document.getElementById("volumeValue").textContent = `${vol}%`;
-    await api("/api/audio/volume", "POST", {
-      sink_name: dev ? dev.sink_name : "",
-      volume: vol,
-    });
+    sendLiveVolume(vol);
   });
 
   document.getElementById("muteBtn").addEventListener("click", async () => {
