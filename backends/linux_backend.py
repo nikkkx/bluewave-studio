@@ -122,8 +122,10 @@ class LinuxBackend:
                         })
 
             codec = self._infer_codec(active_profile, sink)
-            volume = self._extract_volume(sink)
-            muted = bool(sink.get("mute", False)) if sink else False
+            eq_sink = self._find_eq_sink(sinks) if (connected and self._is_eq_running()) else None
+            vol_sink = eq_sink or sink
+            volume = self._extract_volume(vol_sink)
+            muted = bool(vol_sink.get("mute", False)) if vol_sink else False
 
             devices.append({
                 "id": mac,
@@ -179,7 +181,13 @@ class LinuxBackend:
         }
 
     def set_volume(self, sink_name: str, volume_pct: int) -> Dict[str, Any]:
-        target = sink_name or ("bluewave_eq_sink" if self._is_eq_running() else "@DEFAULT_SINK@")
+        if self._is_eq_running():
+            target = "bluewave_eq_sink"
+            if sink_name:
+                _run(["pactl", "set-sink-volume", sink_name, "100%"])
+                _run(["pactl", "set-sink-mute", sink_name, "0"])
+        else:
+            target = sink_name or "@DEFAULT_SINK@"
         pct = max(0, min(150, int(volume_pct)))
         res = subprocess.run(
             ["pactl", "set-sink-volume", target, f"{pct}%"],
@@ -190,7 +198,7 @@ class LinuxBackend:
         return {"ok": res.returncode == 0, "volume": pct}
 
     def set_mute(self, sink_name: str, muted: bool) -> Dict[str, Any]:
-        target = sink_name or ("bluewave_eq_sink" if self._is_eq_running() else "@DEFAULT_SINK@")
+        target = "bluewave_eq_sink" if self._is_eq_running() else (sink_name or "@DEFAULT_SINK@")
         val = "1" if muted else "0"
         res = subprocess.run(
             ["pactl", "set-sink-mute", target, val],
@@ -301,8 +309,11 @@ class LinuxBackend:
 
             self._eq_target_sink = bt_sink
             self._eq_node_id = self._get_eq_node_id()
-            # Keep virtual EQ sink at 100% so hardware/BT sink volume is never double-attenuated
-            _run(["pactl", "set-sink-volume", "bluewave_eq_sink", "100%"])
+            # Keep underlying BT hardware sink at 100% so laptop volume keys on bluewave_eq_sink reach full max volume
+            prev_vol = self._extract_volume(self._find_sink_for_name(self._get_pactl_json("sinks"), bt_sink))
+            _run(["pactl", "set-sink-volume", bt_sink, "100%"])
+            _run(["pactl", "set-sink-mute", bt_sink, "0"])
+            _run(["pactl", "set-sink-volume", "bluewave_eq_sink", f"{prev_vol}%"])
             _run(["pactl", "set-sink-mute", "bluewave_eq_sink", "0"])
             self._ensure_eq_routing()
 
@@ -635,6 +646,20 @@ context.modules = [
     def _find_sink_for_mac(sinks: List[Dict[str, Any]], mac_under: str) -> Optional[Dict[str, Any]]:
         for s in sinks:
             if mac_under in (s.get("name") or "").upper():
+                return s
+        return None
+
+    @staticmethod
+    def _find_sink_for_name(sinks: List[Dict[str, Any]], name: str) -> Optional[Dict[str, Any]]:
+        for s in sinks:
+            if s.get("name") == name:
+                return s
+        return None
+
+    @staticmethod
+    def _find_eq_sink(sinks: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        for s in sinks:
+            if s.get("name") == "bluewave_eq_sink":
                 return s
         return None
 
