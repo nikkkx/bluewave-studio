@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BlueWave Studio — Universal Bluetooth Audio Companion</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>BlueWave Studio</h1>
+          <span class="subtitle">Universal Bluetooth Companion</span>
+        </div>
+      </div>
+
+      <div class="topbar-status">
+        <div id="activeDevicePill" class="status-pill offline">
+          <span class="dot"></span>
+          <span id="activeDeviceName">No Device Connected</span>
+          <span id="activeDeviceBattery" class="badge hidden">--%</span>
+          <span id="activeDeviceCodec" class="badge codec hidden">SBC</span>
+        </div>
+
+        <label class="eq-master-toggle" title="Toggle System-Wide Equalizer">
+          <input type="checkbox" id="systemEqToggle" />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span class="toggle-label">System EQ</span>
+        </label>
+
+        <button id="refreshBtn" class="btn-icon" title="Refresh Devices">↻</button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="main-grid">
+      <!-- Left Sidebar: Bluetooth Devices & Hardware Info -->
+      <aside class="sidebar">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Bluetooth Devices</h2>
+            <span id="osBadge" class="badge">Linux</span>
+          </div>
+          <div id="deviceList" class="device-list">
+            <div class="empty-state">Scanning Bluetooth devices...</div>
+          </div>
+        </div>
+
+        <div class="panel" id="deviceDetailsPanel">
+          <div class="panel-header">
+            <h2>Device Control</h2>
+          </div>
+
+          <div class="control-group">
+            <label>Matched Companion Profile</label>
+            <select id="deviceProfileSelect" class="select-input"></select>
+            <p id="profileNotes" class="hint-text"></p>
+          </div>
+
+          <div class="control-group">
+            <label>Output Volume <span id="volumeValue" class="mono">100%</span></label>
+            <div class="volume-row">
+              <button id="muteBtn" class="btn-secondary btn-sm">🔊</button>
+              <input type="range" id="volumeSlider" min="0" max="150" value="100" />
+            </div>
+          </div>
+
+          <div class="control-group" id="audioProfileGroup">
+            <label>Bluetooth Audio Profile (Codec)</label>
+            <select id="audioProfileSelect" class="select-input"></select>
+            <p class="hint-text">Use A2DP for high-quality music; HFP/HSP when using the headphone mic.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="workspace">
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+          <button class="tab active" data-tab="sound">🎚️ Sound &amp; Equalizer</button>
+          <button class="tab" data-tab="modes">🎧 Modes &amp; ANC</button>
+          <button class="tab" data-tab="ble">📡 BLE GATT Mapper</button>
+        </nav>
+
+        <!-- TAB 1: SOUND & EQ -->
+        <section id="tab-sound" class="tab-content active">
+          <div class="panel">
+            <div class="panel-header wrap">
+              <div>
+                <h2>10-Band Equalizer &amp; Sound Maintenance</h2>
+                <p class="hint-text">Works universally on every Bluetooth headphone, earbud, or speaker.</p>
+              </div>
+              <div class="preset-actions">
+                <select id="eqPresetSelect" class="select-input"></select>
+                <button id="savePresetBtn" class="btn-secondary btn-sm">Save Custom</button>
+                <button id="resetEqBtn" class="btn-secondary btn-sm">Flat</button>
+                <button id="applyEqBtn" class="btn-primary btn-sm">Apply System-Wide</button>
+              </div>
+            </div>
+
+            <!-- Macro Sound Controls -->
+            <div class="macro-grid">
+              <div class="macro-card">
+                <div class="macro-top">
+                  <span>Preamp</span>
+                  <span id="preampVal" class="mono">0.0 dB</span>
+                </div>
+                <input type="range" id="preampSlider" min="-12" max="12" step="0.5" value="0" />
+              </div>
+              <div class="macro-card">
+                <div class="macro-top">
+                  <span>Bass Boost (90 Hz)</span>
+                  <span id="bassVal" class="mono">0.0 dB</span>
+                </div>
+                <input type="range" id="bassSlider" min="-12" max="12" step="0.5" value="0" />
+              </div>
+              <div class="macro-card">
+                <div class="macro-top">
+                  <span>Treble / Sparkle (10 kHz)</span>
+                  <span id="trebleVal" class="mono">0.0 dB</span>
+                </div>
+                <input type="range" id="trebleSlider" min="-12" max="12" step="0.5" value="0" />
+              </div>
+            </div>
+
+            <!-- 10-Band Vertical Sliders -->
+            <div id="eqSlidersContainer" class="eq-sliders"></div>
+
+            <div class="eq-footer">
+              <span id="eqStatusText" class="hint-text">System EQ is currently bypassed.</span>
+              <label class="inline-check">
+                <input type="checkbox" id="autoApplyCheck" checked />
+                Auto-apply changes to system audio
+              </label>
+            </div>
+          </div>
+
+          <!-- Live Web Audio Sound Tester -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Live Sound Preview &amp; Test Bench</h2>
+                <p class="hint-text">Preview your EQ curve in real-time using built-in test audio or any local MP3/WAV file.</p>
+              </div>
+              <div class="tester-controls">
+                <button id="playChordBtn" class="btn-secondary btn-sm">▶ Synth Pad</button>
+                <button id="playBassBtn" class="btn-secondary btn-sm">▶ Bass Groove</button>
+                <label class="btn-secondary btn-sm file-btn">
+                  📂 Load Audio
+                  <input type="file" id="audioFileInput" accept="audio/*" hidden />
+                </label>
+                <button id="stopAudioBtn" class="btn-danger btn-sm">■ Stop</button>
+              </div>
+            </div>
+            <canvas id="visualizerCanvas" width="900" height="110"></canvas>
+          </div>
+        </section>
+
+        <!-- TAB 2: MODES & ANC -->
+        <section id="tab-modes" class="tab-content">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Acoustic Modes (ANC / Transparency)</h2>
+                <p class="hint-text">Hardware modes use BLE GATT commands when paired in the BLE Mapper tab, or your headphone's physical ANC button.</p>
+              </div>
+              <span id="bleConnBadge" class="badge">BLE: Not Paired in Browser</span>
+            </div>
+            <div id="acousticModesGrid" class="modes-grid"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Performance &amp; Listening Modes (Universal)</h2>
+                <p class="hint-text">Works on 100% of Bluetooth devices by tuning PipeWire audio latency + EQ curve.</p>
+              </div>
+            </div>
+            <div id="performanceModesGrid" class="modes-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: BLE GATT EXPLORER & MAPPER -->
+        <section id="tab-ble" class="tab-content">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Universal BLE GATT Explorer &amp; Command Mapper</h2>
+                <p class="hint-text">Connect directly via Web Bluetooth (Chrome/Edge/Brave) to inspect services, read battery, or map ANC/BEAST hex commands for any brand.</p>
+              </div>
+              <div class="ble-actions">
+                <button id="bleConnectBtn" class="btn-primary btn-sm">Scan &amp; Connect BLE Device</button>
+                <button id="bleDisconnectBtn" class="btn-secondary btn-sm hidden">Disconnect BLE</button>
+              </div>
+            </div>
+
+            <div id="bleWarning" class="alert-box hidden">
+              Web Bluetooth is unavailable in this browser. Open <code>http://127.0.0.1:8765</code> in Chrome, Edge, or Brave on a laptop with Bluetooth enabled.
+            </div>
+
+            <div id="bleServicesContainer" class="ble-services">
+              <div class="empty-state">Click "Scan &amp; Connect BLE Device" to discover your headphone's GATT characteristics.</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Saved Mode Mappings for Current Device</h2>
+            </div>
+            <div id="savedMappingsList" class="mappings-list">
+              <div class="empty-state">No custom BLE commands mapped yet.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

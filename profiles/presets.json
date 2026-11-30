@@ -1,0 +1,125 @@
+{
+  "eq_frequencies": [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000],
+  "eq_presets": {
+    "flat": {
+      "name": "Flat / Studio",
+      "preamp": 0.0,
+      "bass": 0.0,
+      "treble": 0.0,
+      "bands": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    "boat_signature": {
+      "name": "boAt Signature",
+      "preamp": -1.0,
+      "bass": 3.5,
+      "treble": 2.0,
+      "bands": [4.5, 4.0, 2.5, 0.5, -0.5, 0.0, 1.5, 2.5, 3.0, 2.5]
+    },
+    "basshead": {
+      "name": "Basshead / Club",
+      "preamp": -2.5,
+      "bass": 6.0,
+      "treble": 1.0,
+      "bands": [7.5, 6.5, 4.5, 2.0, 0.0, -0.5, 0.5, 1.5, 2.0, 1.5]
+    },
+    "beast_gaming": {
+      "name": "BEAST™ Gaming",
+      "preamp": 0.0,
+      "bass": -1.0,
+      "treble": 3.0,
+      "bands": [-1.5, -1.0, 0.5, 1.5, 2.0, 2.5, 4.0, 5.0, 3.5, 2.0]
+    },
+    "vocal": {
+      "name": "Vocal / Podcast",
+      "preamp": 0.0,
+      "bass": -2.0,
+      "treble": 1.0,
+      "bands": [-3.0, -2.0, -0.5, 1.5, 3.5, 4.5, 4.0, 2.5, 1.0, 0.0]
+    },
+    "rock": {
+      "name": "Rock / Metal",
+      "preamp": -1.0,
+      "bass": 2.5,
+      "treble": 2.5,
+      "bands": [4.0, 3.0, 1.5, -0.5, -1.5, 0.5, 2.5, 3.5, 4.0, 3.5]
+    },
+    "pop": {
+      "name": "Pop / Bollywood",
+      "preamp": -1.0,
+      "bass": 2.0,
+      "treble": 2.0,
+      "bands": [2.0, 2.5, 1.5, 0.5, 1.0, 2.0, 2.5, 2.0, 2.5, 2.0]
+    },
+    "cinema": {
+      "name": "Cinema / Spatial",
+      "preamp": -1.5,
+      "bass": 4.5,
+      "treble": 2.5,
+      "bands": [5.5, 4.5, 2.5, 0.5, -0.5, 1.0, 2.5, 3.5, 4.0, 3.0]
+    }
+  },
+  "device_profiles": [
+    {
+      "id": "boat_rockerz_512_anc",
+      "brand": "boAt",
+      "model": "Rockerz 512 ANC",
+      "match_keywords": ["512", "rockerz", "boat"],
+      "default_eq": "boat_signature",
+      "notes": "boAt Hearables companion profile. Supports boAt Signature & BEAST™ Gaming software modes + BLE GATT mapper for ANC/Ambient.",
+      "modes": [
+        { "id": "anc_on", "label": "ANC On", "group": "acoustic", "description": "Active Noise Cancellation (Hardware BLE / On-ear button)" },
+        { "id": "ambient", "label": "Ambient / Transparency", "group": "acoustic", "description": "Let outside voices in (Hardware BLE / On-ear button)" },
+        { "id": "normal", "label": "Normal", "group": "acoustic", "description": "ANC & Ambient Off" },
+        { "id": "music", "label": "boAt Signature", "group": "performance", "eq_preset": "boat_signature", "latency": "normal", "description": "Punchy bass & crisp highs" },
+        { "id": "gaming", "label": "BEAST™ Mode", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency PipeWire quantum + footstep EQ" },
+        { "id": "movie", "label": "Cinema", "group": "performance", "eq_preset": "cinema", "latency": "normal", "description": "Deep sub-bass & wide soundstage" }
+      ]
+    },
+    {
+      "id": "sony_wh",
+      "brand": "Sony",
+      "model": "WH-1000XM / CH Series",
+      "match_keywords": ["wh-1000", "wh-ch", "wf-1000", "sony"],
+      "default_eq": "flat",
+      "notes": "Universal Sony profile with Clear Bass EQ & Ambient/ANC mode slots.",
+      "modes": [
+        { "id": "anc_on", "label": "Noise Canceling", "group": "acoustic", "description": "ANC Active" },
+        { "id": "ambient", "label": "Ambient Sound", "group": "acoustic", "description": "Transparency mode" },
+        { "id": "normal", "label": "Off", "group": "acoustic", "description": "ANC Off" },
+        { "id": "music", "label": "Clear Bass", "group": "performance", "eq_preset": "basshead", "latency": "normal", "description": "Deep clean low-end" },
+        { "id": "gaming", "label": "Low Latency", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Reduced audio buffer" }
+      ]
+    },
+    {
+      "id": "soundcore",
+      "brand": "Soundcore",
+      "model": "Space / Life / Liberty",
+      "match_keywords": ["soundcore", "anker", "space q", "life q"],
+      "default_eq": "pop",
+      "notes": "Soundcore Acoustic & BassUp software profile + BLE GATT mapper.",
+      "modes": [
+        { "id": "anc_on", "label": "ANC", "group": "acoustic", "description": "Noise Cancellation" },
+        { "id": "ambient", "label": "Transparency", "group": "acoustic", "description": "Ambient Pass-through" },
+        { "id": "normal", "label": "Normal", "group": "acoustic", "description": "Neutral" },
+        { "id": "music", "label": "BassUp™", "group": "performance", "eq_preset": "basshead", "latency": "normal", "description": "Boosted sub-bass" },
+        { "id": "gaming", "label": "Gaming", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency + clarity" }
+      ]
+    },
+    {
+      "id": "generic",
+      "brand": "Universal",
+      "model": "Any Bluetooth Device",
+      "match_keywords": [],
+      "default_eq": "flat",
+      "notes": "Works with 100% of Bluetooth headphones, earbuds, and speakers (JBL, Noise, Boult, OnePlus, Realme, Bose, Apple, etc.).",
+      "modes": [
+        { "id": "anc_on", "label": "ANC On", "group": "acoustic", "description": "Requires mapped BLE GATT command (use BLE Explorer tab)" },
+        { "id": "ambient", "label": "Transparency", "group": "acoustic", "description": "Requires mapped BLE GATT command (use BLE Explorer tab)" },
+        { "id": "normal", "label": "Normal", "group": "acoustic", "description": "Standard acoustic mode" },
+        { "id": "music", "label": "Music", "group": "performance", "eq_preset": "pop", "latency": "normal", "description": "Balanced musical EQ" },
+        { "id": "gaming", "label": "Gaming (Low Latency)", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency buffer + footstep boost" },
+        { "id": "vocal", "label": "Call / Focus", "group": "performance", "eq_preset": "vocal", "latency": "normal", "description": "Clear voice & speech focus" }
+      ]
+    }
+  ]
+}
