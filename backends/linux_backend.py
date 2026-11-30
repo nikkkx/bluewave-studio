@@ -250,6 +250,7 @@ class LinuxBackend:
             if self._is_eq_running() and self._eq_target_sink == bt_sink:
                 node_id = self._get_eq_node_id()
                 if node_id is not None and self._update_live_eq_params(node_id, bands, preamp, bass, treble):
+                    self._ensure_eq_routing()
                     self._eq_enabled = True
                     return {
                         "ok": True,
@@ -299,13 +300,7 @@ class LinuxBackend:
 
             self._eq_target_sink = bt_sink
             self._eq_node_id = self._get_eq_node_id()
-            _run(["pactl", "set-default-sink", "bluewave_eq_sink"])
-            # Move active playback streams to the EQ sink
-            inputs_out = _run(["pactl", "list", "short", "sink-inputs"])
-            for line in inputs_out.splitlines():
-                parts = line.split()
-                if parts and parts[0].isdigit():
-                    _run(["pactl", "move-sink-input", parts[0], "bluewave_eq_sink"])
+            self._ensure_eq_routing()
 
             self._eq_enabled = True
             return {
@@ -366,6 +361,24 @@ class LinuxBackend:
         self._eq_node_id = None
         self._eq_target_sink = None
         self._eq_enabled = False
+
+    def _ensure_eq_routing(self) -> None:
+        """Ensure bluewave_eq_sink is default and all app streams (except bluewave_eq_playback) route through it."""
+        sinks = self._get_pactl_json("sinks")
+        eq_sink = next((s for s in sinks if s.get("name") == "bluewave_eq_sink"), None)
+        if not eq_sink:
+            return
+        eq_idx = eq_sink.get("index")
+        if _run(["pactl", "get-default-sink"]) != "bluewave_eq_sink":
+            _run(["pactl", "set-default-sink", "bluewave_eq_sink"])
+
+        for si in self._get_pactl_json("sink-inputs"):
+            props = si.get("properties", {})
+            node_name = props.get("node.name", "")
+            if node_name == "bluewave_eq_playback":
+                continue
+            if si.get("sink") != eq_idx and si.get("index") is not None:
+                _run(["pactl", "move-sink-input", str(si["index"]), "bluewave_eq_sink"])
 
     def _get_eq_node_id(self) -> Optional[int]:
         if self._eq_node_id is not None:

@@ -457,7 +457,7 @@ async function activateMode(mode) {
     } else if (mapping) {
       toast(`Connect your headphone in the "BLE GATT Mapper" tab to send ${mode.label} over BLE.`);
     } else {
-      toast(`${mode.label} selected. Map a BLE command in the BLE Mapper tab or use your headphone's ANC button.`);
+      toast(`${mode.label}: Your headphone uses a proprietary vendor protocol for hardware ANC. Use the physical ANC button on your headphone (or map its BLE command in BLE Mapper).`);
     }
     return;
   }
