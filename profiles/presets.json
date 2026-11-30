@@ -15,6 +15,62 @@
       "treble": 2.0,
       "bands": [4.5, 4.0, 2.5, 0.5, -0.5, 0.0, 1.5, 2.5, 3.0, 2.5]
     },
+    "apple_balanced": {
+      "name": "Apple AirPods Spatial",
+      "preamp": -0.5,
+      "bass": 1.5,
+      "treble": 1.5,
+      "bands": [2.0, 1.5, 1.0, 0.0, 0.5, 1.0, 2.0, 2.5, 2.0, 1.5]
+    },
+    "sony_clear_bass": {
+      "name": "Sony Clear Bass / XM",
+      "preamp": -1.5,
+      "bass": 4.0,
+      "treble": 2.0,
+      "bands": [5.0, 4.5, 2.0, 0.0, 0.5, 1.0, 2.0, 3.0, 2.5, 2.0]
+    },
+    "noise_punch": {
+      "name": "Noise Pure Punch",
+      "preamp": -1.0,
+      "bass": 3.0,
+      "treble": 2.0,
+      "bands": [3.5, 3.5, 2.0, 0.5, 0.0, 1.0, 2.0, 2.5, 3.0, 2.0]
+    },
+    "jbl_pure_bass": {
+      "name": "JBL Pure Bass",
+      "preamp": -2.0,
+      "bass": 5.0,
+      "treble": 1.5,
+      "bands": [6.0, 5.5, 3.0, 1.0, -0.5, 0.0, 1.5, 2.0, 2.5, 1.5]
+    },
+    "oneplus_balanced": {
+      "name": "OnePlus / Realme Crisp",
+      "preamp": -0.5,
+      "bass": 2.5,
+      "treble": 2.0,
+      "bands": [3.0, 2.5, 1.5, 0.0, 0.5, 1.0, 2.5, 3.0, 2.5, 2.0]
+    },
+    "samsung_akg": {
+      "name": "Samsung AKG Dynamic",
+      "preamp": -0.5,
+      "bass": 2.0,
+      "treble": 2.0,
+      "bands": [2.5, 2.0, 1.0, 0.0, 0.5, 1.5, 2.5, 3.0, 2.5, 2.0]
+    },
+    "bose_warm": {
+      "name": "Bose Warm & Clear",
+      "preamp": -0.5,
+      "bass": 2.5,
+      "treble": 1.0,
+      "bands": [3.0, 2.5, 1.5, 0.5, 0.5, 1.0, 1.5, 2.0, 1.5, 1.0]
+    },
+    "sennheiser_detail": {
+      "name": "Sennheiser Studio Detail",
+      "preamp": 0.0,
+      "bass": 1.0,
+      "treble": 2.5,
+      "bands": [1.5, 1.0, 0.5, 0.0, 0.5, 1.5, 2.5, 3.5, 3.0, 2.5]
+    },
     "basshead": {
       "name": "Basshead / Club",
       "preamp": -2.5,
@@ -23,7 +79,7 @@
       "bands": [7.5, 6.5, 4.5, 2.0, 0.0, -0.5, 0.5, 1.5, 2.0, 1.5]
     },
     "beast_gaming": {
-      "name": "BEAST™ Gaming",
+      "name": "BEAST™ / Low-Latency Gaming",
       "preamp": 0.0,
       "bass": -1.0,
       "treble": 3.0,
@@ -60,15 +116,47 @@
   },
   "device_profiles": [
     {
+      "id": "apple_airpods",
+      "brand": "Apple",
+      "model": "AirPods / Pro / Max / Beats",
+      "match_keywords": ["airpod", "airpods", "beats", "powerbeats", "studio buds"],
+      "default_eq": "apple_balanced",
+      "notes": "Optimized for Apple AAC audio. Includes Spatial Cinema EQ, Vocal Clarity, and Low-Latency Gaming mode.",
+      "modes": [
+        { "id": "anc_on", "label": "Noise Cancellation", "group": "acoustic", "description": "ANC Active (stem press / BLE mapped)" },
+        { "id": "ambient", "label": "Transparency", "group": "acoustic", "description": "Natural outside pass-through" },
+        { "id": "normal", "label": "Off", "group": "acoustic", "description": "Standard passive isolation" },
+        { "id": "music", "label": "Apple Spatial", "group": "performance", "eq_preset": "apple_balanced", "latency": "normal", "description": "Clean mids & airy spatial highs" },
+        { "id": "cinema", "label": "Spatial Cinema", "group": "performance", "eq_preset": "cinema", "latency": "normal", "description": "Wide theater soundstage" },
+        { "id": "gaming", "label": "Low Latency", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency PipeWire quantum + footsteps" }
+      ]
+    },
+    {
+      "id": "sony_wh",
+      "brand": "Sony",
+      "model": "WH / WF-1000XM / CH / ULT",
+      "match_keywords": ["wh-1000", "wf-1000", "wh-ch", "linkbuds", "ult wear", "sony"],
+      "default_eq": "sony_clear_bass",
+      "notes": "Optimized for Sony LDAC/AAC headphones with Clear Bass EQ & Ambient/ANC mode slots.",
+      "modes": [
+        { "id": "anc_on", "label": "Noise Canceling", "group": "acoustic", "description": "ANC Active" },
+        { "id": "ambient", "label": "Ambient Sound", "group": "acoustic", "description": "Transparency mode" },
+        { "id": "normal", "label": "Off", "group": "acoustic", "description": "ANC Off" },
+        { "id": "music", "label": "Clear Bass", "group": "performance", "eq_preset": "sony_clear_bass", "latency": "normal", "description": "Sony signature deep clean low-end" },
+        { "id": "vocal", "label": "Voice Focus", "group": "performance", "eq_preset": "vocal", "latency": "normal", "description": "Clear vocals & calls" },
+        { "id": "gaming", "label": "Low Latency", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Reduced audio buffer + clarity" }
+      ]
+    },
+    {
       "id": "boat_rockerz_512_anc",
       "brand": "boAt",
-      "model": "Rockerz 512 ANC",
-      "match_keywords": ["512", "rockerz", "boat"],
+      "model": "Rockerz / Airdopes / Nirvana",
+      "match_keywords": ["512", "rockerz", "airdopes", "nirvana", "immortal", "boat"],
       "default_eq": "boat_signature",
-      "notes": "boAt Hearables companion profile. Supports boAt Signature & BEAST™ Gaming software modes + BLE GATT mapper for ANC/Ambient.",
+      "notes": "boAt Hearables companion profile. Supports boAt Signature & BEAST™ Gaming modes + BLE GATT mapper.",
       "modes": [
-        { "id": "anc_on", "label": "ANC On", "group": "acoustic", "description": "Active Noise Cancellation (Hardware BLE / On-ear button)" },
-        { "id": "ambient", "label": "Ambient / Transparency", "group": "acoustic", "description": "Let outside voices in (Hardware BLE / On-ear button)" },
+        { "id": "anc_on", "label": "ANC On", "group": "acoustic", "description": "Active Noise Cancellation (BLE / On-ear button)" },
+        { "id": "ambient", "label": "Ambient / Transparency", "group": "acoustic", "description": "Let outside voices in" },
         { "id": "normal", "label": "Normal", "group": "acoustic", "description": "ANC & Ambient Off" },
         { "id": "music", "label": "boAt Signature", "group": "performance", "eq_preset": "boat_signature", "latency": "normal", "description": "Punchy bass & crisp highs" },
         { "id": "gaming", "label": "BEAST™ Mode", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency PipeWire quantum + footstep EQ" },
@@ -76,27 +164,74 @@
       ]
     },
     {
-      "id": "sony_wh",
-      "brand": "Sony",
-      "model": "WH-1000XM / CH Series",
-      "match_keywords": ["wh-1000", "wh-ch", "wf-1000", "sony"],
-      "default_eq": "flat",
-      "notes": "Universal Sony profile with Clear Bass EQ & Ambient/ANC mode slots.",
+      "id": "noise_series",
+      "brand": "Noise",
+      "model": "Buds / Air / Two / Aura",
+      "match_keywords": ["noise", "buds vs", "buds combat", "noise two", "noise aura"],
+      "default_eq": "noise_punch",
+      "notes": "Noise companion profile with Pure Punch EQ & HyperSync Low-Latency Gaming mode.",
       "modes": [
-        { "id": "anc_on", "label": "Noise Canceling", "group": "acoustic", "description": "ANC Active" },
-        { "id": "ambient", "label": "Ambient Sound", "group": "acoustic", "description": "Transparency mode" },
+        { "id": "anc_on", "label": "ANC On", "group": "acoustic", "description": "Noise Cancellation" },
+        { "id": "ambient", "label": "Transparency", "group": "acoustic", "description": "Ambient awareness" },
+        { "id": "normal", "label": "Normal", "group": "acoustic", "description": "Standard mode" },
+        { "id": "music", "label": "Pure Punch", "group": "performance", "eq_preset": "noise_punch", "latency": "normal", "description": "Balanced punchy bass & vocals" },
+        { "id": "gaming", "label": "Gaming (Low Latency)", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency audio + footsteps" },
+        { "id": "vocal", "label": "Call / Podcast", "group": "performance", "eq_preset": "vocal", "latency": "normal", "description": "Clear voice focus" }
+      ]
+    },
+    {
+      "id": "jbl_series",
+      "brand": "JBL",
+      "model": "Tune / Live / Tour / Wave",
+      "match_keywords": ["jbl", "tune ", "live ", "tour ", "wave ", "quantum "],
+      "default_eq": "jbl_pure_bass",
+      "notes": "JBL Pure Bass & Club EQ profile with ANC/TalkThru slots.",
+      "modes": [
+        { "id": "anc_on", "label": "ANC", "group": "acoustic", "description": "Active Noise Cancelling" },
+        { "id": "ambient", "label": "Ambient Aware / TalkThru", "group": "acoustic", "description": "Hear surroundings clearly" },
+        { "id": "normal", "label": "Off", "group": "acoustic", "description": "Standard passive mode" },
+        { "id": "music", "label": "JBL Pure Bass", "group": "performance", "eq_preset": "jbl_pure_bass", "latency": "normal", "description": "Deep energetic JBL low-end" },
+        { "id": "gaming", "label": "Gaming Mode", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency + positional audio" }
+      ]
+    },
+    {
+      "id": "oneplus_realme",
+      "brand": "OnePlus / Realme",
+      "model": "Buds / TechLife / Bullets",
+      "match_keywords": ["oneplus", "bullets", "nord buds", "realme", "techlife", "buds air", "buds t"],
+      "default_eq": "oneplus_balanced",
+      "notes": "Tuned for OnePlus & Realme AAC/LHDC earbuds with Crisp & BassWave modes.",
+      "modes": [
+        { "id": "anc_on", "label": "Noise Cancellation", "group": "acoustic", "description": "ANC Active" },
+        { "id": "ambient", "label": "Transparency", "group": "acoustic", "description": "Ambient Pass-through" },
+        { "id": "normal", "label": "Off", "group": "acoustic", "description": "Standard mode" },
+        { "id": "music", "label": "Balanced Crisp", "group": "performance", "eq_preset": "oneplus_balanced", "latency": "normal", "description": "Clear vocals & tight bass" },
+        { "id": "bass", "label": "BassWave™", "group": "performance", "eq_preset": "basshead", "latency": "normal", "description": "Extra sub-bass boost" },
+        { "id": "gaming", "label": "Pro Gaming", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency PipeWire quantum" }
+      ]
+    },
+    {
+      "id": "samsung_akg",
+      "brand": "Samsung",
+      "model": "Galaxy Buds / AKG",
+      "match_keywords": ["galaxy buds", "samsung", "akg"],
+      "default_eq": "samsung_akg",
+      "notes": "Samsung Galaxy Wearable-style Dynamic AKG EQ + Ambient/ANC slots.",
+      "modes": [
+        { "id": "anc_on", "label": "Active Noise Canceling", "group": "acoustic", "description": "ANC On" },
+        { "id": "ambient", "label": "Ambient Sound", "group": "acoustic", "description": "Hear surroundings" },
         { "id": "normal", "label": "Off", "group": "acoustic", "description": "ANC Off" },
-        { "id": "music", "label": "Clear Bass", "group": "performance", "eq_preset": "basshead", "latency": "normal", "description": "Deep clean low-end" },
-        { "id": "gaming", "label": "Low Latency", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Reduced audio buffer" }
+        { "id": "music", "label": "AKG Dynamic", "group": "performance", "eq_preset": "samsung_akg", "latency": "normal", "description": "Rich dynamic range" },
+        { "id": "gaming", "label": "Gaming Mode", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency sync" }
       ]
     },
     {
       "id": "soundcore",
       "brand": "Soundcore",
       "model": "Space / Life / Liberty",
-      "match_keywords": ["soundcore", "anker", "space q", "life q"],
+      "match_keywords": ["soundcore", "anker", "space q", "life q", "liberty"],
       "default_eq": "pop",
-      "notes": "Soundcore Acoustic & BassUp software profile + BLE GATT mapper.",
+      "notes": "Soundcore Acoustic & BassUp™ software profile + BLE GATT mapper.",
       "modes": [
         { "id": "anc_on", "label": "ANC", "group": "acoustic", "description": "Noise Cancellation" },
         { "id": "ambient", "label": "Transparency", "group": "acoustic", "description": "Ambient Pass-through" },
@@ -106,15 +241,46 @@
       ]
     },
     {
+      "id": "bose_sennheiser",
+      "brand": "Bose / Sennheiser",
+      "model": "QuietComfort / Momentum / HD",
+      "match_keywords": ["bose", "quietcomfort", "qc35", "qc45", "nc 700", "sennheiser", "momentum", "accentum"],
+      "default_eq": "sennheiser_detail",
+      "notes": "Audiophile & travel ANC profile with Studio Detail and Warm modes.",
+      "modes": [
+        { "id": "anc_on", "label": "Quiet / ANC", "group": "acoustic", "description": "Maximum noise cancellation" },
+        { "id": "ambient", "label": "Aware / Transparency", "group": "acoustic", "description": "Natural ambient sound" },
+        { "id": "normal", "label": "Off", "group": "acoustic", "description": "Passive isolation" },
+        { "id": "music", "label": "Studio Detail", "group": "performance", "eq_preset": "sennheiser_detail", "latency": "normal", "description": "High-resolution clarity" },
+        { "id": "warm", "label": "Bose Warm", "group": "performance", "eq_preset": "bose_warm", "latency": "normal", "description": "Smooth fatigue-free listening" }
+      ]
+    },
+    {
+      "id": "boult_nothing_skull",
+      "brand": "Boult / Nothing / Skullcandy",
+      "model": "Ear / CMF / Boult / Crusher",
+      "match_keywords": ["boult", "nothing", "ear (", "cmf", "skullcandy", "crusher", "hesh", "marshall", "mi ", "redmi", "poco", "oppo"],
+      "default_eq": "pop",
+      "notes": "Optimized for Boult, Nothing, CMF, Skullcandy, Marshall, and Xiaomi/OPPO audio devices.",
+      "modes": [
+        { "id": "anc_on", "label": "ANC On", "group": "acoustic", "description": "Noise Cancellation" },
+        { "id": "ambient", "label": "Transparency", "group": "acoustic", "description": "Ambient awareness" },
+        { "id": "normal", "label": "Normal", "group": "acoustic", "description": "Standard mode" },
+        { "id": "music", "label": "Dynamic Music", "group": "performance", "eq_preset": "pop", "latency": "normal", "description": "Balanced punchy audio" },
+        { "id": "bass", "label": "Ultra Bass", "group": "performance", "eq_preset": "basshead", "latency": "normal", "description": "Maximum low-end impact" },
+        { "id": "gaming", "label": "Low Latency", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency gaming mode" }
+      ]
+    },
+    {
       "id": "generic",
       "brand": "Universal",
       "model": "Any Bluetooth Device",
       "match_keywords": [],
       "default_eq": "flat",
-      "notes": "Works with 100% of Bluetooth headphones, earbuds, and speakers (JBL, Noise, Boult, OnePlus, Realme, Bose, Apple, etc.).",
+      "notes": "Works with 100% of Bluetooth headphones, earbuds, and speakers of any brand.",
       "modes": [
-        { "id": "anc_on", "label": "ANC On", "group": "acoustic", "description": "Requires mapped BLE GATT command (use BLE Explorer tab)" },
-        { "id": "ambient", "label": "Transparency", "group": "acoustic", "description": "Requires mapped BLE GATT command (use BLE Explorer tab)" },
+        { "id": "anc_on", "label": "ANC On", "group": "acoustic", "description": "Requires mapped BLE GATT command (use BLE Mapper tab)" },
+        { "id": "ambient", "label": "Transparency", "group": "acoustic", "description": "Requires mapped BLE GATT command (use BLE Mapper tab)" },
         { "id": "normal", "label": "Normal", "group": "acoustic", "description": "Standard acoustic mode" },
         { "id": "music", "label": "Music", "group": "performance", "eq_preset": "pop", "latency": "normal", "description": "Balanced musical EQ" },
         { "id": "gaming", "label": "Gaming (Low Latency)", "group": "performance", "eq_preset": "beast_gaming", "latency": "gaming", "description": "Low-latency buffer + footstep boost" },

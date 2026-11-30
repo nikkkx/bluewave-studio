@@ -213,6 +213,12 @@ function matchProfileForDevice(device) {
   return "generic";
 }
 
+function getBrandForDevice(device) {
+  const pid = matchProfileForDevice(device);
+  const prof = (appState.presets.device_profiles || []).find((p) => p.id === pid);
+  return prof ? prof.brand : "Bluetooth";
+}
+
 function renderDevices() {
   const list = document.getElementById("deviceList");
   if (!appState.devices.length) {
@@ -231,13 +237,14 @@ function renderDevices() {
     const card = document.createElement("div");
     card.className = `device-card ${dev.id === appState.selectedDeviceId ? "selected" : ""}`;
     const batStr = dev.battery !== null && dev.battery !== undefined ? `${dev.battery}%` : "N/A";
+    const brand = getBrandForDevice(dev);
     card.innerHTML = `
       <div class="device-card-top">
         <span class="device-name">${escapeHtml(dev.name)}</span>
         <span class="badge">${dev.connected ? "Connected" : "Paired"}</span>
       </div>
       <div class="device-meta">
-        <span>🔋 ${batStr} • ${escapeHtml(dev.codec || "BT")}</span>
+        <span>${escapeHtml(brand)} • 🔋 ${batStr} • ${escapeHtml(dev.codec || "BT")}</span>
         <button class="btn-secondary btn-sm conn-btn">${dev.connected ? "Disconnect" : "Connect"}</button>
       </div>
     `;
@@ -773,6 +780,32 @@ function bindEvents() {
       profile: e.target.value,
     });
     toast(res.message || "Audio profile updated");
+    setTimeout(refreshStatus, 500);
+  });
+
+  document.getElementById("bestCodecBtn").addEventListener("click", async () => {
+    const dev = getSelectedDevice();
+    if (!dev || !dev.profiles || !dev.profiles.length) {
+      toast("No switchable codec profiles for this device.");
+      return;
+    }
+    const rank = (name, desc) => {
+      const s = `${name} ${desc}`.toLowerCase();
+      if (s.includes("ldac")) return 100;
+      if (s.includes("aptx-hd") || s.includes("aptx_hd")) return 90;
+      if (s.includes("aptx")) return 80;
+      if (s.includes("aac")) return 70;
+      if (s.includes("sbc-xq") || s.includes("sbc_xq")) return 60;
+      if (s.includes("a2dp")) return 50;
+      return 10;
+    };
+    const best = [...dev.profiles].sort((a, b) => rank(b.name, b.description) - rank(a.name, a.description))[0];
+    if (!best) return;
+    const res = await api("/api/devices/profile", "POST", {
+      card_name: dev.card_name,
+      profile: best.name,
+    });
+    toast(res.ok ? `Switched to best codec: ${best.description}` : (res.message || "Failed"));
     setTimeout(refreshStatus, 500);
   });
 
