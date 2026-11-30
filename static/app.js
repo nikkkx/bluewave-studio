@@ -128,7 +128,87 @@ function updateEqLabelsAndPreview() {
     if (sl) sl.value = val;
   });
 
+  drawEqCurve();
   syncWebAudioEq();
+}
+
+function drawEqCurve() {
+  const canvas = document.getElementById("eqCurveCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  const padX = 28;
+  const padY = 14;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#080c14";
+  ctx.fillRect(0, 0, w, h);
+
+  // Grid lines (+12, 0, -12 dB)
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+  ctx.lineWidth = 1;
+  [0, 0.25, 0.5, 0.75, 1].forEach((t) => {
+    const y = padY + t * (h - padY * 2);
+    ctx.beginPath();
+    ctx.moveTo(padX, y);
+    ctx.lineTo(w - padX, y);
+    ctx.stroke();
+  });
+
+  // 0dB center line slightly brighter
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+  ctx.beginPath();
+  ctx.moveTo(padX, h / 2);
+  ctx.lineTo(w - padX, h / 2);
+  ctx.stroke();
+
+  const pts = appState.eq.bands.map((g, idx) => {
+    const x = padX + (idx / (EQ_LABELS.length - 1)) * (w - padX * 2);
+    const clamped = Math.max(-12, Math.min(12, g));
+    const y = h / 2 - (clamped / 12) * (h / 2 - padY);
+    return { x, y };
+  });
+
+  // Smooth spline
+  const grad = ctx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, "#38bdf8");
+  grad.addColorStop(1, "#a78bfa");
+
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const mx = (pts[i].x + pts[i + 1].x) / 2;
+    const my = (pts[i].y + pts[i + 1].y) / 2;
+    ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+  }
+  ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+
+  ctx.save();
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 3;
+  ctx.shadowColor = "#38bdf8";
+  ctx.shadowBlur = 12;
+  ctx.stroke();
+  ctx.restore();
+
+  // Fill under curve
+  ctx.lineTo(pts[pts.length - 1].x, h - padY);
+  ctx.lineTo(pts[0].x, h - padY);
+  ctx.closePath();
+  const fillGrad = ctx.createLinearGradient(0, padY, 0, h - padY);
+  fillGrad.addColorStop(0, "rgba(56, 189, 248, 0.24)");
+  fillGrad.addColorStop(1, "rgba(129, 140, 248, 0.02)");
+  ctx.fillStyle = fillGrad;
+  ctx.fill();
+
+  // Control dots
+  pts.forEach((p) => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#eef2ff";
+    ctx.fill();
+  });
 }
 
 function populateEqPresets() {
@@ -252,6 +332,7 @@ function renderDevices() {
       if (e.target.classList.contains("conn-btn")) return;
       appState.selectedDeviceId = dev.id;
       appState.selectedProfileId = matchProfileForDevice(dev);
+      renderHeroCard();
       renderDevices();
       renderDeviceControl();
       renderModes();
@@ -703,10 +784,65 @@ async function refreshStatus() {
   }
 
   document.getElementById("systemEqToggle").checked = Boolean(appState.capabilities.eq_active);
+  renderHeroCard();
   renderDevices();
   renderDeviceControl();
   renderModes();
   renderSavedMappings();
+}
+
+function renderHeroCard() {
+  const dev = getSelectedDevice();
+  const nameEl = document.getElementById("heroDeviceName");
+  const subEl = document.getElementById("heroDeviceSub");
+  const brandBadge = document.getElementById("heroBrandBadge");
+  const codecBadge = document.getElementById("heroCodecBadge");
+  const stateBadge = document.getElementById("heroStateBadge");
+  const batText = document.getElementById("heroBatteryText");
+  const batArc = document.getElementById("batteryArc");
+  const quickBox = document.getElementById("heroQuickActions");
+
+  if (!dev) {
+    nameEl.textContent = "No Bluetooth Device Found";
+    stateBadge.textContent = "Offline";
+    stateBadge.className = "badge status-off";
+    batText.textContent = "--%";
+    batArc.style.strokeDashoffset = "251.2";
+    quickBox.innerHTML = "";
+    return;
+  }
+
+  const brand = getBrandForDevice(dev);
+  nameEl.textContent = dev.name;
+  subEl.textContent = `${dev.mac || "Bluetooth Audio"} • ${dev.active_profile || "A2DP"}`;
+  brandBadge.textContent = brand;
+  codecBadge.textContent = dev.codec || "BT";
+  stateBadge.textContent = dev.connected ? "Connected" : "Paired";
+  stateBadge.className = `badge ${dev.connected ? "status-on" : "status-off"}`;
+
+  const bat = dev.battery;
+  if (bat !== null && bat !== undefined) {
+    batText.textContent = `${bat}%`;
+    const offset = 251.2 - (251.2 * Math.max(0, Math.min(100, bat))) / 100;
+    batArc.style.strokeDashoffset = offset.toFixed(1);
+    batArc.style.stroke = bat <= 20 ? "#f87171" : bat <= 45 ? "#fbbf24" : "#34d399";
+  } else {
+    batText.textContent = "--%";
+    batArc.style.strokeDashoffset = "251.2";
+  }
+
+  const profiles = appState.presets.device_profiles || [];
+  const prof = profiles.find((p) => p.id === appState.selectedProfileId) || profiles[profiles.length - 1];
+  quickBox.innerHTML = "";
+  if (prof) {
+    prof.modes.filter((m) => m.group === "performance").slice(0, 4).forEach((m) => {
+      const btn = document.createElement("button");
+      btn.className = `quick-pill ${appState.activePerfMode === m.id ? "active" : ""}`;
+      btn.textContent = m.label;
+      btn.addEventListener("click", () => activateMode(m));
+      quickBox.appendChild(btn);
+    });
+  }
 }
 
 function bindEvents() {

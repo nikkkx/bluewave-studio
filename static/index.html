@@ -85,6 +85,46 @@
 
       <!-- Main Workspace -->
       <main class="workspace">
+        <!-- Hero Device Showcase -->
+        <section class="hero-card" id="heroDeviceCard">
+          <div class="hero-visual">
+            <div class="hero-ring"></div>
+            <svg class="hero-headphone-svg" viewBox="0 0 120 120" fill="none">
+              <path d="M24 64v-6a36 36 0 0 1 72 0v6" stroke="url(#heroGrad)" stroke-width="7" stroke-linecap="round"/>
+              <rect x="16" y="60" width="18" height="32" rx="9" fill="#1a243b" stroke="url(#heroGrad)" stroke-width="3.5"/>
+              <rect x="86" y="60" width="18" height="32" rx="9" fill="#1a243b" stroke="url(#heroGrad)" stroke-width="3.5"/>
+              <defs>
+                <linearGradient id="heroGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#38bdf8"/>
+                  <stop offset="1" stop-color="#a78bfa"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <div class="hero-info">
+            <div class="hero-badges">
+              <span id="heroBrandBadge" class="badge">Universal</span>
+              <span id="heroCodecBadge" class="badge codec">BT</span>
+              <span id="heroStateBadge" class="badge status-off">Disconnected</span>
+            </div>
+            <h2 id="heroDeviceName">Select or Connect a Bluetooth Device</h2>
+            <p id="heroDeviceSub" class="hint-text">Works with Apple, Sony, boAt, Noise, JBL, OnePlus, Samsung, Bose &amp; all Bluetooth audio gear.</p>
+            <div class="hero-quick-actions" id="heroQuickActions"></div>
+          </div>
+
+          <div class="hero-battery">
+            <svg class="battery-ring" viewBox="0 0 96 96">
+              <circle class="ring-bg" cx="48" cy="48" r="40"/>
+              <circle id="batteryArc" class="ring-fg" cx="48" cy="48" r="40" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+            </svg>
+            <div class="battery-center">
+              <span id="heroBatteryText">--%</span>
+              <small>Battery</small>
+            </div>
+          </div>
+        </section>
+
         <!-- Navigation Tabs -->
         <nav class="tabs">
           <button class="tab active" data-tab="sound">🎚️ Sound &amp; Equalizer</button>
@@ -131,6 +171,11 @@
                 </div>
                 <input type="range" id="trebleSlider" min="-12" max="12" step="0.5" value="0" />
               </div>
+            </div>
+
+            <!-- Real-time EQ Frequency Response Curve -->
+            <div class="eq-curve-wrap">
+              <canvas id="eqCurveCanvas" width="900" height="120"></canvas>
             </div>
 
             <!-- 10-Band Vertical Sliders -->

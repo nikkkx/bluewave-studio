@@ -193,11 +193,177 @@ body {
 }
 
 .panel {
-  background: rgba(19, 25, 38, 0.85);
+  background: linear-gradient(180deg, rgba(22, 30, 46, 0.9), rgba(15, 20, 32, 0.92));
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px;
   margin-bottom: 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* Hero Device Showcase */
+.hero-card {
+  display: grid;
+  grid-template-columns: 112px 1fr 104px;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 18% 50%, rgba(56, 189, 248, 0.14), transparent 55%),
+              radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.14), transparent 55%),
+              linear-gradient(135deg, rgba(20, 28, 45, 0.95), rgba(12, 17, 28, 0.96));
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 720px) {
+  .hero-card {
+    grid-template-columns: 1fr;
+    text-align: center;
+    justify-items: center;
+  }
+}
+
+.hero-visual {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+}
+
+.hero-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.16);
+  animation: pulseRing 3s ease-in-out infinite;
+}
+
+@keyframes pulseRing {
+  0%, 100% { transform: scale(0.96); opacity: 0.65; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+
+.hero-headphone-svg {
+  width: 78px;
+  height: 78px;
+  filter: drop-shadow(0 6px 14px rgba(56, 189, 248, 0.22));
+}
+
+.hero-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.badge.status-on {
+  background: rgba(52, 211, 153, 0.16);
+  color: var(--success);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.badge.status-off {
+  background: rgba(139, 152, 184, 0.14);
+  color: var(--muted);
+  border-color: rgba(139, 152, 184, 0.25);
+}
+
+.hero-info h2 {
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hero-quick-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.quick-pill {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.quick-pill:hover {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.quick-pill.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(129, 140, 248, 0.25));
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.hero-battery {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+}
+
+.battery-ring {
+  width: 96px;
+  height: 96px;
+  transform: rotate(-90deg);
+}
+
+.ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 7;
+}
+
+.ring-fg {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s ease;
+}
+
+.battery-center {
+  position: absolute;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.battery-center span {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.battery-center small {
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+/* EQ Curve Canvas */
+.eq-curve-wrap {
+  margin-bottom: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #080c14;
+}
+
+#eqCurveCanvas {
+  width: 100%;
+  height: 120px;
+  display: block;
 }
 
 .panel-header {
