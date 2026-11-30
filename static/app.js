@@ -64,6 +64,20 @@ function initTabs() {
   });
 }
 
+let liveEqTimer = null;
+
+function scheduleLiveEqApply() {
+  if (!document.getElementById("autoApplyCheck").checked) return;
+  if (!appState.eq.enabled) {
+    appState.eq.enabled = true;
+    document.getElementById("systemEqToggle").checked = true;
+  }
+  clearTimeout(liveEqTimer);
+  liveEqTimer = setTimeout(() => {
+    applySystemEq({ silent: true });
+  }, 60);
+}
+
 function buildEqSliders() {
   const container = document.getElementById("eqSlidersContainer");
   container.innerHTML = "";
@@ -83,11 +97,7 @@ function buildEqSliders() {
       appState.eq.preset = "custom";
       document.getElementById("eqPresetSelect").value = "custom";
       updateEqLabelsAndPreview();
-    });
-    slider.addEventListener("change", () => {
-      if (document.getElementById("autoApplyCheck").checked && appState.eq.enabled) {
-        applySystemEq();
-      }
+      scheduleLiveEqApply();
     });
     container.appendChild(band);
   });
@@ -158,7 +168,7 @@ function loadEqPreset(presetKey, autoApply = true) {
   }
 }
 
-async function applySystemEq() {
+async function applySystemEq(opts = {}) {
   const activeDev = getSelectedDevice();
   const payload = {
     enabled: appState.eq.enabled,
@@ -172,7 +182,9 @@ async function applySystemEq() {
   document.getElementById("systemEqToggle").checked = appState.eq.enabled;
   const res = await api("/api/eq/apply", "POST", payload);
   document.getElementById("eqStatusText").textContent = res.message || (res.enabled ? "System EQ active" : "Bypassed");
-  toast(res.message || "EQ updated");
+  if (!opts.silent) {
+    toast(res.message || "EQ updated");
+  }
 }
 
 function getSelectedDevice() {
@@ -733,11 +745,7 @@ function bindEvents() {
       appState.eq.preset = "custom";
       document.getElementById("eqPresetSelect").value = "custom";
       updateEqLabelsAndPreview();
-    });
-    sl.addEventListener("change", () => {
-      if (document.getElementById("autoApplyCheck").checked && appState.eq.enabled) {
-        applySystemEq();
-      }
+      scheduleLiveEqApply();
     });
   });
 

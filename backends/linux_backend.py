@@ -38,6 +38,8 @@ class LinuxBackend:
     def __init__(self) -> None:
         self._eq_proc: Optional[subprocess.Popen] = None
         self._eq_conf_path: Optional[Path] = None
+        self._eq_node_id: Optional[int] = None
+        self._eq_target_sink: Optional[str] = None
         self._eq_lock = threading.Lock()
         self._eq_enabled = False
         self._original_sink: Optional[str] = None
@@ -238,7 +240,20 @@ class LinuxBackend:
                 else:
                     self._original_sink = bt_sink
 
-            # Restart filter-chain with updated gains
+            # Fast live update if filter-chain is already running for the same target sink!
+            if self._is_eq_running() and self._eq_target_sink == bt_sink:
+                node_id = self._get_eq_node_id()
+                if node_id is not None and self._update_live_eq_params(node_id, bands, preamp, bass, treble):
+                    self._eq_enabled = True
+                    return {
+                        "ok": True,
+                        "enabled": True,
+                        "target_sink": bt_sink,
+                        "live_update": True,
+                        "message": f"Live EQ updated -> {bt_sink}",
+                    }
+
+            # Start (or restart if target sink changed) filter-chain
             self._stop_eq_locked(restore_sink=False)
             conf_text = self._build_pipewire_eq_conf(bands, preamp, bass, treble, bt_sink)
             fd, path_str = tempfile.mkstemp(prefix="bluewave-eq-", suffix=".conf")
@@ -276,6 +291,8 @@ class LinuxBackend:
                     "message": f"PipeWire EQ failed to start: {err or 'timeout'}",
                 }
 
+            self._eq_target_sink = bt_sink
+            self._eq_node_id = self._get_eq_node_id()
             _run(["pactl", "set-default-sink", "bluewave_eq_sink"])
             # Move active playback streams to the EQ sink
             inputs_out = _run(["pactl", "list", "short", "sink-inputs"])
@@ -332,7 +349,58 @@ class LinuxBackend:
             except OSError:
                 pass
             self._eq_conf_path = None
+        self._eq_node_id = None
+        self._eq_target_sink = None
         self._eq_enabled = False
+
+    def _get_eq_node_id(self) -> Optional[int]:
+        if self._eq_node_id is not None:
+            return self._eq_node_id
+        out = _run(["pw-dump", "Node"])
+        if not out:
+            return None
+        try:
+            nodes = json.loads(out)
+        except json.JSONDecodeError:
+            return None
+        for n in nodes:
+            props = n.get("info", {}).get("props", {})
+            if props.get("node.name") == "bluewave_eq_sink":
+                self._eq_node_id = int(n["id"])
+                return self._eq_node_id
+        return None
+
+    def _update_live_eq_params(
+        self,
+        node_id: int,
+        bands: List[float],
+        preamp: float,
+        bass: float,
+        treble: float,
+    ) -> bool:
+        if not shutil.which("pw-cli"):
+            return False
+        padded = (list(bands) + [0.0] * 10)[:10]
+        bass_gain = max(-15.0, min(15.0, float(bass) + float(preamp) * 0.5))
+        treble_gain = max(-15.0, min(15.0, float(treble) + float(preamp) * 0.5))
+
+        parts = [f'"eq_bass:Gain" {bass_gain:.2f}']
+        for idx, gain in enumerate(padded):
+            clamped = max(-15.0, min(15.0, float(gain)))
+            parts.append(f'"eq_b{idx}:Gain" {clamped:.2f}')
+        parts.append(f'"eq_treble:Gain" {treble_gain:.2f}')
+
+        pod_str = "{ params = [ " + " ".join(parts) + " ] }"
+        res = subprocess.run(
+            ["pw-cli", "set-param", str(node_id), "Props", pod_str],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode != 0:
+            self._eq_node_id = None
+            return False
+        return True
 
     def _build_pipewire_eq_conf(
         self,
