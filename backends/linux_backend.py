@@ -2,6 +2,7 @@
 
 import concurrent.futures
 import json
+import math
 import os
 import re
 import shutil
@@ -408,33 +409,93 @@ class LinuxBackend:
         if not shutil.which("pw-cli"):
             return False
         padded = (list(bands) + [0.0] * 10)[:10]
-        bass_gain = max(-15.0, min(15.0, float(bass) + float(preamp) * 0.5))
-        treble_gain = max(-15.0, min(15.0, float(treble) + float(preamp) * 0.5))
+        bass_gain = max(-15.0, min(15.0, float(bass)))
+        treble_gain = max(-15.0, min(15.0, float(treble)))
+        preamp_lin = 10.0 ** (max(-12.0, min(12.0, float(preamp))) / 20.0)
 
-        parts = [f'"eq_bass:Gain" {bass_gain:.2f}']
-        for idx, gain in enumerate(padded):
+        parts: List[str] = []
+
+        def add_biquad(name: str, coeffs: tuple, gain_db: float, scale: float = 1.0) -> None:
+            b0, b1, b2, a0, a1, a2 = coeffs
+            parts.append(
+                f'"{name}:Gain" {gain_db:.2f} '
+                f'"{name}:b0" {b0 * scale:.8f} '
+                f'"{name}:b1" {b1 * scale:.8f} '
+                f'"{name}:b2" {b2 * scale:.8f} '
+                f'"{name}:a0" {a0:.8f} '
+                f'"{name}:a1" {a1:.8f} '
+                f'"{name}:a2" {a2:.8f}'
+            )
+
+        add_biquad("eq_bass", self._lowshelf_coeffs(90.0, 0.707, bass_gain), bass_gain, scale=preamp_lin)
+        for idx, (freq, gain) in enumerate(zip(EQ_FREQUENCIES, padded)):
             clamped = max(-15.0, min(15.0, float(gain)))
-            parts.append(f'"eq_b{idx}:Gain" {clamped:.2f}')
-        parts.append(f'"eq_treble:Gain" {treble_gain:.2f}')
+            add_biquad(f"eq_b{idx}", self._peaking_coeffs(float(freq), 1.41, clamped), clamped)
+        add_biquad("eq_treble", self._highshelf_coeffs(10000.0, 0.707, treble_gain), treble_gain)
 
         pod_str = "{ params = [ " + " ".join(parts) + " ] }"
-        try:
-            if self._pw_cli_proc is None or self._pw_cli_proc.poll() is not None:
-                self._pw_cli_proc = subprocess.Popen(
-                    ["pw-cli"],
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    text=True,
-                )
-            assert self._pw_cli_proc.stdin is not None
-            self._pw_cli_proc.stdin.write(f"set-param {node_id} Props {pod_str}\n")
-            self._pw_cli_proc.stdin.flush()
-            return True
-        except Exception:
-            self._pw_cli_proc = None
+        res = subprocess.run(
+            ["pw-cli", "set-param", str(node_id), "Props", pod_str],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode != 0:
             self._eq_node_id = None
             return False
+        return True
+
+    @staticmethod
+    def _peaking_coeffs(freq: float, q: float, gain_db: float, fs: float = 48000.0) -> tuple:
+        if abs(gain_db) < 1e-4:
+            return (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        A = 10.0 ** (gain_db / 40.0)
+        w0 = 2.0 * math.pi * freq / fs
+        cos_w0 = math.cos(w0)
+        alpha = math.sin(w0) / (2.0 * q)
+        b0 = 1.0 + alpha * A
+        b1 = -2.0 * cos_w0
+        b2 = 1.0 - alpha * A
+        a0 = 1.0 + alpha / A
+        a1 = -2.0 * cos_w0
+        a2 = 1.0 - alpha / A
+        return (b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0)
+
+    @staticmethod
+    def _lowshelf_coeffs(freq: float, q: float, gain_db: float, fs: float = 48000.0) -> tuple:
+        if abs(gain_db) < 1e-4:
+            return (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        A = 10.0 ** (gain_db / 40.0)
+        w0 = 2.0 * math.pi * freq / fs
+        cos_w0 = math.cos(w0)
+        sin_w0 = math.sin(w0)
+        alpha = sin_w0 / (2.0 * q)
+        sq = 2.0 * math.sqrt(A) * alpha
+        b0 = A * ((A + 1.0) - (A - 1.0) * cos_w0 + sq)
+        b1 = 2.0 * A * ((A - 1.0) - (A + 1.0) * cos_w0)
+        b2 = A * ((A + 1.0) - (A - 1.0) * cos_w0 - sq)
+        a0 = (A + 1.0) + (A - 1.0) * cos_w0 + sq
+        a1 = -2.0 * ((A - 1.0) + (A + 1.0) * cos_w0)
+        a2 = (A + 1.0) + (A - 1.0) * cos_w0 - sq
+        return (b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0)
+
+    @staticmethod
+    def _highshelf_coeffs(freq: float, q: float, gain_db: float, fs: float = 48000.0) -> tuple:
+        if abs(gain_db) < 1e-4:
+            return (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        A = 10.0 ** (gain_db / 40.0)
+        w0 = 2.0 * math.pi * freq / fs
+        cos_w0 = math.cos(w0)
+        sin_w0 = math.sin(w0)
+        alpha = sin_w0 / (2.0 * q)
+        sq = 2.0 * math.sqrt(A) * alpha
+        b0 = A * ((A + 1.0) + (A - 1.0) * cos_w0 + sq)
+        b1 = -2.0 * A * ((A - 1.0) + (A + 1.0) * cos_w0)
+        b2 = A * ((A + 1.0) + (A - 1.0) * cos_w0 - sq)
+        a0 = (A + 1.0) - (A - 1.0) * cos_w0 + sq
+        a1 = 2.0 * ((A - 1.0) - (A + 1.0) * cos_w0)
+        a2 = (A + 1.0) - (A - 1.0) * cos_w0 - sq
+        return (b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0)
 
     def _build_pipewire_eq_conf(
         self,
