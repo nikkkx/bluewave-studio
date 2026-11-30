@@ -301,6 +301,9 @@ class LinuxBackend:
 
             self._eq_target_sink = bt_sink
             self._eq_node_id = self._get_eq_node_id()
+            # Keep virtual EQ sink at 100% so hardware/BT sink volume is never double-attenuated
+            _run(["pactl", "set-sink-volume", "bluewave_eq_sink", "100%"])
+            _run(["pactl", "set-sink-mute", "bluewave_eq_sink", "0"])
             self._ensure_eq_routing()
 
             self._eq_enabled = True
